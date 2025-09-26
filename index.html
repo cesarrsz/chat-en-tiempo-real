@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Chat MQTT - HiveMQ Cloud</title>
+  <script src="https://unpkg.com/mqtt/dist/mqtt.min.js"></script>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: linear-gradient(135deg, #667eea, #764ba2);
+      color: #333;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+      margin: 0;
+    }
+    .chat-container {
+      background: #fff;
+      border-radius: 15px;
+      width: 400px;
+      max-width: 90%;
+      box-shadow: 0px 8px 20px rgba(0,0,0,0.2);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    .chat-header {
+      background: #667eea;
+      color: white;
+      padding: 15px;
+      text-align: center;
+      font-size: 18px;
+      font-weight: bold;
+    }
+    #chat {
+      flex: 1;
+      padding: 10px;
+      overflow-y: auto;
+      background: #f9f9f9;
+    }
+    .message {
+      margin: 8px 0;
+      padding: 10px;
+      border-radius: 10px;
+      max-width: 70%;
+      word-wrap: break-word;
+    }
+    .message.self {
+      background: #667eea;
+      color: white;
+      margin-left: auto;
+      text-align: right;
+    }
+    .message.other {
+      background: #e4e6eb;
+      color: #333;
+      margin-right: auto;
+    }
+    .chat-input {
+      display: flex;
+      border-top: 1px solid #ddd;
+    }
+    .chat-input input {
+      flex: 1;
+      padding: 12px;
+      border: none;
+      outline: none;
+      font-size: 14px;
+    }
+    .chat-input button {
+      background: #667eea;
+      color: white;
+      border: none;
+      padding: 0 20px;
+      cursor: pointer;
+      transition: background 0.3s;
+    }
+    .chat-input button:hover {
+      background: #5563c1;
+    }
+  </style>
+</head>
+<body>
+  <div class="chat-container">
+    <div class="chat-header">💬 Chat MQTT con HiveMQ</div>
+    <div id="chat"></div>
+    <div class="chat-input">
+      <input id="msg" placeholder="Escribe un mensaje...">
+      <button onclick="send()">Enviar</button>
+    </div>
+  </div>
+
+  <script>
+    // Configuración del cliente MQTT
+    const client = mqtt.connect("wss://667382dc409e4caebfe8940fcd8924f4.s1.eu.hivemq.cloud:8884/mqtt", {
+      username: "cesareitor",
+      password: "Cesartec1"
+    });
+
+    const TOPIC = "chat/demo";
+    const username = prompt("Tu nombre:");
+
+    // Cuando conecta al broker
+    client.on("connect", () => {
+      console.log("Conectado al broker HiveMQ Cloud ✅");
+      client.subscribe(TOPIC, (err) => {
+        if (!err) {
+          console.log("Suscrito al tópico:", TOPIC);
+        } else {
+          console.error("Error al suscribirse:", err);
+        }
+      });
+    });
+
+    // Cuando recibe un mensaje
+    client.on("message", (topic, message) => {
+      const chat = document.getElementById("chat");
+      const msgText = message.toString();
+      
+      // Detecta si es tu mensaje o de otro
+      const div = document.createElement("div");
+      div.classList.add("message");
+      if (msgText.startsWith(username + ":")) {
+        div.classList.add("self");
+      } else {
+        div.classList.add("other");
+      }
+      div.innerText = msgText;
+      chat.appendChild(div);
+      chat.scrollTop = chat.scrollHeight;
+    });
+
+    // Enviar mensajes
+    function send() {
+      const msg = document.getElementById("msg").value;
+      if (msg.trim() !== "") {
+        client.publish(TOPIC, username + ": " + msg);
+        document.getElementById("msg").value = "";
+      }
+    }
+  </script>
+</body>
+</html>
+
